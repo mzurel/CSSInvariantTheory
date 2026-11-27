@@ -33,32 +33,43 @@ exponent_vectors(f) = (exponent_vector(f, i) for i in 1:length(f))
 function inmodule(f, PIs, SIs)
     iszero(f) && return true
 
+    R = parent(f)
+    K = base_ring(R)
+
+    for p in vcat(PIs, SIs)
+        parent(p) == R || throw(ArgumentError(
+            "f, PIs, and SIs must belong to the same polynomial ring"
+        ))
+    end
+
+    # Spanning polynomials in the required homogeneous degree.
     B = modulebasis(PIs, SIs, Int(total_degree(f)))
     isempty(B) && return false
 
-    # Index the monomials appearing in B or f
-    rows = Dict{Tuple, Int}()
+    # Collect every monomial appearing in B or f.
+    support = Set{Tuple}()
 
-    for g in vcat(B, [f])
-        for e in exponent_vectors(g)
-            get!(rows, Tuple(e), length(rows)+1)
+    for p in vcat(B, [f])
+        for k in 1:length(p)
+            push!(support, Tuple(exponent_vector(p, k)))
         end
     end
 
-    # Construct the coefficient matrix
-    A = zero_matrix(QQ, length(rows), length(B))
+    # Establish one deterministic row ordering for both matrices.
+    exponents = sort!(collect(support))
 
-    for (j, g) in enumerate(B)
-        for (c, e) in zip(coefficients(g), exponent_vectors(g))
-            A[rows[Tuple(e)], j] = c
+    A = zero_matrix(K, length(exponents), length(B))
+    b = zero_matrix(K, length(exponents), 1)
+
+    # Row i corresponds to the monomial with exponent vector e.
+    for (i, exponent_tuple) in enumerate(exponents)
+        e = collect(exponent_tuple)
+
+        for j in eachindex(B)
+            A[i, j] = coeff(B[j], e)
         end
-    end
 
-    # Construct the coefficient vector of f
-    b = fill(QQ(0), length(rows))
-
-    for (c, e) in zip(coefficients(f), exponent_vectors(f))
-        b[rows[Tuple(e)]] = c
+        b[i, 1] = coeff(f, e)
     end
 
     return can_solve(A, b; side=:right)
