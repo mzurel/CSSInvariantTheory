@@ -160,7 +160,7 @@ function main()
     IR, PIs, SIs = reducedinvariantring(G)
     BPIs, BSIs = simplifiedreducedinvariants()
 
-    checkinvariants(G, PIs, SIs, [values(BPIs)...], [values(BSIs)...])
+    @assert checkinvariants(G, PIs, SIs, [values(BPIs)...], [values(BSIs)...])
 
     println("Molien series is: ", molien_series(IR))
 

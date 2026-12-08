@@ -78,7 +78,7 @@ function main()
     BPIs, BSIs = textbookinvariants()
 
     # Check that the invariants from the book agree with those found by Oscar.
-    checkinvariants(G, PIs, SIs, [values(BPIs)...], [values(BSIs)...])
+    @assert checkinvariants(G, PIs, SIs, [values(BPIs)...], [values(BSIs)...])
 
     println("The Molien series is: ", molien_series(IR))
 
